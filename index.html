@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLUS STORE — خليك في المضمون خليك في بلص ستور</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-white text-zinc-950">
+  <!-- إشعار منبثق -->
+  <div
+    id="toast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-black text-white text-sm font-bold px-5 py-3 rounded-2xl shadow-xl"
+  ></div>
+
+  <!-- الهيدر -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-zinc-200">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <button type="button" onclick="goHome()" class="flex items-center gap-3 text-right">
+        <div class="w-11 h-11 rounded-2xl bg-black text-white flex items-center justify-center font-black text-sm shadow-sm">
+          PLUS
+        </div>
+        <div>
+          <div class="text-xl font-black tracking-tight leading-none">PLUS STORE</div>
+          <div class="text-[11px] text-zinc-500 mt-1">خليك في المضمون خليك في بلص ستور</div>
+        </div>
+      </button>
+
+      <nav class="flex items-center gap-2 bg-zinc-100 p-1.5 rounded-2xl">
+        <button
+          type="button"
+          onclick="goHome()"
+          class="px-4 py-2 rounded-xl text-sm font-bold bg-black text-white shadow-sm transition"
+        >
+          الأجهزة
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main id="appRoot" class="max-w-7xl mx-auto px-4 py-8"></main>
+
+  <!-- الفوتر مع أيقونة أدمن صغيرة جداً -->
+  <footer class="mt-12 border-t border-zinc-100 bg-white">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between gap-4">
+      <div class="text-[11px] text-zinc-400 font-medium">
+        © <span id="yearSpan"></span> PLUS STORE — جميع الحقوق محفوظة
+      </div>
+      <button
+        type="button"
+        onclick="openAdminView()"
+        title="لوحة الأدمن"
+        aria-label="لوحة الأدمن"
+        class="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-300 hover:text-zinc-700 hover:bg-zinc-100 transition"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- نافذة مساعد الشراء الذكي -->
+  <div
+    id="budgetModal"
+    class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm items-center justify-center p-4"
+    onclick="closeBudgetModal()"
+  >
+    <div
+      class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white text-zinc-950 rounded-3xl border border-zinc-200 shadow-2xl p-6 sm:p-8 space-y-6"
+      onclick="event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-full text-[11px] font-black mb-2">
+            <span>✨</span>
+            <span>مساعد الشراء الذكي • PLUS STORE</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight">
+            معاك كام و أقولك تشتري إيه ؟
+          </h2>
+          <p class="text-xs sm:text-sm text-zinc-600 mt-1">
+            هنرشحلك الأجهزة المتاحة في حدود ±5,000 ج.م من ميزانيتك
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeBudgetModal()"
+          class="w-9 h-9 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-black flex items-center justify-center shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="handleBudgetSearch(event)" class="flex flex-col sm:flex-row gap-3">
+        <input
+          id="budgetInput"
+          type="number"
+          min="1"
+          required
+          placeholder="مثال: 60000"
+          class="flex-1 px-4 py-3.5 rounded-2xl bg-zinc-100 border-2 border-zinc-200 focus:border-black focus:bg-white text-base font-black focus:outline-none"
+        />
+        <button
+          type="submit"
+          class="px-8 py-3.5 rounded-2xl bg-gradient-to-l from-amber-500 to-yellow-400 text-zinc-950 font-black text-base shadow-md"
+        >
+          رشحلي
+        </button>
+      </form>
+
+      <div id="budgetResults" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    const IPHONE_MODELS = [
+      { id: '18-pro-max', name: 'iPhone 18 Pro Max', series: '18', year: 2026, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone18-pro-max.jpg', basePrice: 88000 },
+      { id: '18-pro', name: 'iPhone 18 Pro', series: '18', year: 2026, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone18-pro.jpg', basePrice: 78000 },
+      { id: 'duo', name: 'iPhone Duo', series: '18', year: 2026, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-duo.jpg', basePrice: 95000 },
+      { id: '17-pro-max', name: 'iPhone 17 Pro Max', series: '17', year: 2025, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone17-pro-max.jpg', basePrice: 76000 },
+      { id: '17-pro', name: 'iPhone 17 Pro', series: '17', year: 2025, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-17-pro.jpg', basePrice: 68000 },
+      { id: '17-air', name: 'iPhone 17 Air', series: '17', year: 2025, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-air.jpg', basePrice: 62000 },
+      { id: '17', name: 'iPhone 17', series: '17', year: 2025, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-17.jpg', basePrice: 54000 },
+      { id: '16-pro-max', name: 'iPhone 16 Pro Max', series: '16', year: 2024, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16-pro-max.jpg', basePrice: 64000 },
+      { id: '16-pro', name: 'iPhone 16 Pro', series: '16', year: 2024, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16-pro.jpg', basePrice: 56000 },
+      { id: '16-plus', name: 'iPhone 16 Plus', series: '16', year: 2024, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16-plus.jpg', basePrice: 50000 },
+      { id: '16', name: 'iPhone 16', series: '16', year: 2024, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16.jpg', basePrice: 44000 },
+      { id: '15-pro-max', name: 'iPhone 15 Pro Max', series: '15', year: 2023, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15-pro-max.jpg', basePrice: 53000 },
+      { id: '15-pro', name: 'iPhone 15 Pro', series: '15', year: 2023, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15-pro.jpg', basePrice: 46000 },
+      { id: '15-plus', name: 'iPhone 15 Plus', series: '15', year: 2023, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15-plus-.jpg', basePrice: 41000 },
+      { id: '15', name: 'iPhone 15', series: '15', year: 2023, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15.jpg', basePrice: 36000 },
+      { id: '14-pro-max', name: 'iPhone 14 Pro Max', series: '14', year: 2022, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-14-pro-max-.jpg', basePrice: 43000 },
+      { id: '14-pro', name: 'iPhone 14 Pro', series: '14', year: 2022, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-14-pro.jpg', basePrice: 37000 },
+      { id: '14-plus', name: 'iPhone 14 Plus', series: '14', year: 2022, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-14-plus.jpg', basePrice: 32000 },
+      { id: '14', name: 'iPhone 14', series: '14', year: 2022, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-14.jpg', basePrice: 28500 },
+      { id: '13-pro-max', name: 'iPhone 13 Pro Max', series: '13', year: 2021, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-13-pro-max.jpg', basePrice: 34000 },
+      { id: '13-pro', name: 'iPhone 13 Pro', series: '13', year: 2021, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-13-pro.jpg', basePrice: 29500 },
+      { id: '13', name: 'iPhone 13', series: '13', year: 2021, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-13.jpg', basePrice: 24500 },
+      { id: '13-mini', name: 'iPhone 13 mini', series: '13', year: 2021, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-13-mini.jpg', basePrice: 21500 },
+      { id: '12-pro-max', name: 'iPhone 12 Pro Max', series: '12', year: 2020, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-12-pro-max-.jpg', basePrice: 25000 },
+      { id: '12-pro', name: 'iPhone 12 Pro', series: '12', year: 2020, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-12-pro--.jpg', basePrice: 22000 },
+      { id: '12', name: 'iPhone 12', series: '12', year: 2020, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-12.jpg', basePrice: 18500 },
+      { id: '12-mini', name: 'iPhone 12 mini', series: '12', year: 2020, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-12-mini.jpg', basePrice: 15500 },
+      { id: '11-pro-max', name: 'iPhone 11 Pro Max', series: '11', year: 2019, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-11-pro.jpg', basePrice: 18500 },
+      { id: '11-pro', name: 'iPhone 11 Pro', series: '11', year: 2019, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-11-pro-max-.jpg', basePrice: 16000 },
+      { id: '11', name: 'iPhone 11', series: '11', year: 2019, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-11.jpg', basePrice: 13500 },
+      { id: 'xs-max', name: 'iPhone XS Max', series: 'X', year: 2018, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-xs-max-new1.jpg', basePrice: 12500 },
+      { id: 'xs', name: 'iPhone XS', series: 'X', year: 2018, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-xs-new.jpg', basePrice: 10500 },
+      { id: 'xr', name: 'iPhone XR', series: 'X', year: 2018, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-xr-new.jpg', basePrice: 9500 },
+      { id: 'x', name: 'iPhone X', series: 'X', year: 2017, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-x.jpg', basePrice: 8500 },
+      { id: 'se-3', name: 'iPhone SE (2022)', series: '6-8', year: 2022, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-se-2022.jpg', basePrice: 13000 },
+      { id: 'se-2', name: 'iPhone SE (2020)', series: '6-8', year: 2020, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-se-2020.jpg', basePrice: 8500 },
+      { id: '8-plus', name: 'iPhone 8 Plus', series: '6-8', year: 2017, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-8-plus-new.jpg', basePrice: 8000 },
+      { id: '8', name: 'iPhone 8', series: '6-8', year: 2017, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-8-new.jpg', basePrice: 6500 },
+      { id: '7-plus', name: 'iPhone 7 Plus', series: '6-8', year: 2016, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-7-plus-r2.jpg', basePrice: 6000 },
+      { id: '7', name: 'iPhone 7', series: '6-8', year: 2016, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-7r4.jpg', basePrice: 4800 },
+      { id: '6s-plus', name: 'iPhone 6s Plus', series: '6-8', year: 2015, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-6s-plus1.jpg', basePrice: 4200 },
+      { id: '6s', name: 'iPhone 6s', series: '6-8', year: 2015, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-6s1.jpg', basePrice: 3500 },
+      { id: '6-plus', name: 'iPhone 6 Plus', series: '6-8', year: 2014, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-6-plus.jpg', basePrice: 3200 },
+      { id: '6', name: 'iPhone 6', series: '6-8', year: 2014, image: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-6-4.jpg', basePrice: 2600 },
+    ];
+
+    const WHATSAPP_NUMBER = '201009316827';
+    const PLUS_STORE_SOCIAL_URL = 'https://linktr.ee/Plus_Store_';
+    const ADMIN_CREDENTIALS = { username: 'admin', password: 'plusstore2026' };
+    const STORAGE_KEY = 'plus_store_listings_v1';
+
+    function buildSeedListings() {
+      const list = [];
+      let codeNum = 101;
+      IPHONE_MODELS.forEach((m, idx) => {
+        const colors = ['تيتانيوم صحراوي', 'تيتانيوم طبيعي', 'منتصف الليل'];
+        const variants = [
+          { price: Math.max(2000, m.basePrice - 2500), condition: 'مستعمل', storage: '128GB', battery: 86, hasBox: false, taxStatus: 'عليه ضريبة', isGreatDeal: true },
+          { price: m.basePrice, condition: 'مستعمل', storage: '256GB', battery: 94, hasBox: true, taxStatus: 'خالص ضريبة', isBestSeller: true },
+          { price: m.basePrice + 4500, condition: 'جديد', storage: '512GB', battery: 100, hasBox: true, taxStatus: 'خالص ضريبة', isDealOfTheDay: idx === 0 },
+        ];
+        variants.forEach((v, i) => {
+          list.push({
+            id: `${m.id}-${i + 1}`,
+            code: `PS-${codeNum++}`,
+            modelId: m.id,
+            modelName: m.name,
+            condition: v.condition,
+            storage: v.storage,
+            color: colors[i % colors.length],
+            batteryHealth: v.battery,
+            hasBox: v.hasBox,
+            taxStatus: v.taxStatus,
+            price: v.price,
+            phone: WHATSAPP_NUMBER,
+            isBestSeller: Boolean(v.isBestSeller),
+            isGreatDeal: Boolean(v.isGreatDeal),
+            isDealOfTheDay: Boolean(v.isDealOfTheDay),
+          });
+        });
+      });
+      return list;
+    }
+
+    let state = {
+      view: 'catalog',
+      selectedModelId: null,
+      searchQuery: '',
+      seriesFilter: 'all',
+      conditionFilter: 'all',
+      storageFilter: 'all',
+      sortBy: 'price-asc',
+      isAdminLoggedIn: false,
+      listings: loadListings(),
+    };
+
+    function loadListings() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) {}
+      return buildSeedListings();
+    }
+
+    function saveListings() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.listings));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function buildWhatsAppUrl(item) {
+      const msg =
+        `أهلاً PLUS STORE 👋\nعاوز أستفسر عن الجهاز ده:\n` +
+        `• الكود: ${item.code}\n• الموديل: ${item.modelName}\n• الحالة: ${item.condition}\n` +
+        `• المساحة: ${item.storage}\n• اللون: ${item.color}\n• الضريبة: ${item.taxStatus}\n` +
+        `• السعر: ${Number(item.price).toLocaleString()} ج.م`;
+      return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function goHome() {
+      state.view = 'catalog';
+      state.selectedModelId = null;
+      render();
+    }
+
+    function openModel(modelId) {
+      state.view = 'model';
+      state.selectedModelId = modelId;
+      state.conditionFilter = 'all';
+      state.storageFilter = 'all';
+      state.sortBy = 'price-asc';
+      render();
+    }
+
+    function openAdminView() {
+      state.view = 'admin';
+      render();
+    }
+
+    function openBudgetModal() {
+      const m = document.getElementById('budgetModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      document.getElementById('budgetResults').innerHTML = '';
+    }
+
+    function closeBudgetModal() {
+      const m = document.getElementById('budgetModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleBudgetSearch(e) {
+      e.preventDefault();
+      const budget = Number(document.getElementById('budgetInput').value);
+      if (!budget || budget <= 0) return;
+      const matches = state.listings
+        .filter((i) => i.price >= budget - 5000 && i.price <= budget + 5000)
+        .sort((a, b) => Math.abs(a.price - budget) - Math.abs(b.price - budget));
+
+      const box = document.getElementById('budgetResults');
+      if (!matches.length) {
+        box.innerHTML = `<div class="p-6 rounded-2xl bg-zinc-50 border border-zinc-200 text-center text-sm font-bold text-zinc-600">مفيش أجهزة في نطاق ±5,000 ج.م من ${budget.toLocaleString()} ج.م</div>`;
+        return;
+      }
+
+      box.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">` + matches.map((item) => {
+        const diff = item.price - budget;
+        const diffLabel = diff === 0
+          ? '<span class="text-emerald-400">نفس ميزانيتك بالظبط</span>'
+          : diff > 0
+            ? `<span class="text-amber-200">أعلى بـ ${diff.toLocaleString()} ج.م</span>`
+            : `<span class="text-emerald-400">هتوفّر ${Math.abs(diff).toLocaleString()} ج.م</span>`;
+        return `
+          <div class="bg-zinc-950 text-white rounded-2xl p-4 space-y-2 border border-zinc-800">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-black text-sm">${item.modelName}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-amber-300 font-black">${item.code}</span>
+            </div>
+            <div class="text-xs text-zinc-400">${item.condition} • ${item.storage} • ${item.color}</div>
+            <div class="text-lg font-black text-amber-300">${Number(item.price).toLocaleString()} ج.م</div>
+            <div class="text-[11px] font-bold">${diffLabel}</div>
+            <button type="button" onclick="closeBudgetModal(); openModel('${item.modelId}');" class="w-full py-2 rounded-xl bg-white text-zinc-950 text-xs font-black">عرض التفاصيل ←</button>
+          </div>
+        `;
+      }).join('') + `</div>`;
+    }
+
+    function renderCatalogCards(models) {
+      return models.map((model) => {
+        const items = state.listings.filter((i) => i.modelId === model.id);
+        const hasBest = items.some((i) => i.isBestSeller);
+        const hasDeal = items.some((i) => i.isGreatDeal);
+        return `
+          <button
+            type="button"
+            onclick="openModel('${model.id}')"
+            class="relative group bg-white border border-zinc-200 hover:border-black rounded-3xl p-4 flex flex-col items-center text-center transition shadow-sm hover:shadow-md"
+          >
+            ${(hasBest || hasDeal) ? `
+              <div class="absolute top-3 right-3 left-3 flex flex-wrap items-center justify-between gap-1 z-10 pointer-events-none">
+                ${hasBest ? '<span class="bg-amber-400 text-zinc-950 text-[10px] font-black px-2 py-0.5 rounded-full">★ الأكثر مبيعاً</span>' : ''}
+                ${hasDeal ? '<span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">🔥 لقطة</span>' : ''}
+              </div>
+            ` : ''}
+            <div class="w-28 h-36 bg-white rounded-2xl p-2 flex items-center justify-center overflow-hidden">
+              <img src="${model.image}" alt="${model.name}" class="w-full h-full object-contain group-hover:scale-105 transition" />
+            </div>
+            <h3 class="font-black text-sm sm:text-base mt-3 text-zinc-950">${model.name}</h3>
+            <span class="mt-2 text-[11px] font-bold px-3 py-1 rounded-full ${items.length ? 'bg-black text-white' : 'bg-zinc-100 text-zinc-500'}">
+              ${items.length ? `متاح (${items.length})` : 'غير متوفر حالياً'}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCatalogGrid() {
+      const grid = document.getElementById('catalogGrid');
+      if (!grid) return;
+      const filtered = IPHONE_MODELS.filter((m) => {
+        const okSeries = state.seriesFilter === 'all' || m.series === state.seriesFilter;
+        const okSearch = m.name.toLowerCase().includes(state.searchQuery.trim().toLowerCase());
+        return okSeries && okSearch;
+      });
+      grid.innerHTML = renderCatalogCards(filtered);
+    }
+
+    function renderCatalog() {
+      const deal = state.listings.find((i) => i.isDealOfTheDay) || state.listings[0];
+      const dealModel = deal ? IPHONE_MODELS.find((m) => m.id === deal.modelId) : null;
+      const filtered = IPHONE_MODELS.filter((m) => {
+        const okSeries = state.seriesFilter === 'all' || m.series === state.seriesFilter;
+        const okSearch = m.name.toLowerCase().includes(state.searchQuery.trim().toLowerCase());
+        return okSeries && okSearch;
+      });
+      const seriesList = ['all', '18', '17', '16', '15', '14', '13', '12', '11', 'X', '6-8'];
+
+      return `
+        <div class="space-y-8">
+          ${deal && dealModel ? `
+            <section class="rounded-3xl bg-gradient-to-l from-amber-600 via-yellow-300 to-amber-500 text-zinc-950 p-6 sm:p-10 border-2 border-amber-200 shadow-lg">
+              <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="flex-1 text-center md:text-right space-y-3">
+                  <span class="inline-block bg-zinc-950 text-amber-300 px-4 py-1.5 rounded-full text-xs font-black">✦ صفقة اليوم • GOLD PREMIUM ✦</span>
+                  <h1 class="text-3xl sm:text-5xl font-black">${deal.modelName}</h1>
+                  <p class="text-sm sm:text-base font-bold text-zinc-900">${deal.condition} • ${deal.storage} • ${deal.color} — بطارية ${deal.batteryHealth}%</p>
+                  <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-2">
+                    <span class="bg-zinc-950 text-amber-300 px-5 py-2.5 rounded-2xl text-xl font-black">${Number(deal.price).toLocaleString()} ج.م</span>
+                    <span class="bg-zinc-950/90 text-white px-3.5 py-2 rounded-2xl text-xs font-black">كود: ${deal.code}</span>
+                    <button type="button" onclick="openModel('${deal.modelId}')" class="bg-white text-zinc-950 hover:bg-zinc-100 px-6 py-3 rounded-2xl text-sm font-black shadow">اطلب الصفقة الآن ←</button>
+                  </div>
+                </div>
+                <div class="w-28 h-36 bg-white rounded-3xl p-2 flex items-center justify-center shadow shrink-0">
+                  <img src="${dealModel.image}" alt="${dealModel.name}" class="w-full h-full object-contain" />
+                </div>
+              </div>
+            </section>
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-zinc-50 border border-amber-300/70 rounded-2xl px-4 py-3">
+              <span class="text-xs font-black text-zinc-800">تابع حسابات PLUS STORE الرسمية:</span>
+              <a href="${PLUS_STORE_SOCIAL_URL}" target="_blank" rel="noreferrer" class="px-4 py-2 rounded-xl bg-zinc-950 text-amber-300 hover:bg-amber-400 hover:text-zinc-950 text-xs font-black transition">كل الروابط الرسمية</a>
+            </div>
+          ` : ''}
+
+          <div class="flex justify-center">
+            <button
+              type="button"
+              onclick="openBudgetModal()"
+              class="w-full sm:w-auto rounded-3xl bg-gradient-to-l from-red-700 via-red-600 to-rose-600 text-white px-8 py-5 border-2 border-red-300/90 shadow-[0_0_35px_rgba(220,38,38,0.45)] hover:scale-[1.02] transition flex items-center justify-center gap-3.5"
+            >
+              <span class="w-11 h-11 rounded-2xl bg-white text-red-600 flex items-center justify-center text-xl shadow">💰</span>
+              <div class="text-right">
+                <div class="text-lg sm:text-xl font-black">معاك كام و أقولك تشتري إيه ؟</div>
+                <div class="text-[11px] sm:text-xs font-bold text-red-100">اكتب ميزانيتك وهنرشحلك أنسب آيفون في حدود ±5,000 ج.م فوراً</div>
+              </div>
+              <span class="text-xl font-black">←</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+            <input
+              type="text"
+              value="${state.searchQuery}"
+              oninput="state.searchQuery = this.value; renderCatalogGrid();"
+              placeholder="ابحث عن موديل آيفون... مثال: 16 Pro Max"
+              class="w-full sm:max-w-md px-4 py-3 rounded-2xl bg-zinc-100 border border-zinc-200 text-sm focus:outline-none focus:border-black"
+            />
+            <div class="flex flex-wrap items-center gap-2">
+              ${seriesList.map((s) => `
+                <button
+                  type="button"
+                  onclick="state.seriesFilter = '${s}'; render();"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${state.seriesFilter === s ? 'bg-black text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'}"
+                >${s === 'all' ? 'الكل' : `فئة ${s}`}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div id="catalogGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            ${renderCatalogCards(filtered)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderModelView() {
+      const model = IPHONE_MODELS.find((m) => m.id === state.selectedModelId);
+      if (!model) return renderCatalog();
+
+      const items = state.listings
+        .filter((i) => i.modelId === model.id)
+        .filter((i) => state.conditionFilter === 'all' || i.condition === state.conditionFilter)
+        .filter((i) => state.storageFilter === 'all' || i.storage === state.storageFilter)
+        .sort((a, b) => state.sortBy === 'price-asc' ? a.price - b.price : b.price - a.price);
+
+      const prices = state.listings.filter((i) => i.modelId === model.id).map((i) => i.price);
+      const minP = prices.length ? Math.min(...prices) : 0;
+      const maxP = prices.length ? Math.max(...prices) : 0;
+      const avgP = prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length) : 0;
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 bg-zinc-950 text-white rounded-3xl p-6">
+            <div class="flex items-center gap-5">
+              <div class="w-24 h-32 bg-white rounded-2xl p-2 flex items-center justify-center shrink-0">
+                <img src="${model.image}" alt="${model.name}" class="w-full h-full object-contain" />
+              </div>
+              <div>
+                <button type="button" onclick="goHome()" class="text-xs font-bold text-zinc-400 hover:text-white mb-2 block">→ رجوع لجميع الأجهزة</button>
+                <h1 class="text-2xl sm:text-3xl font-black">${model.name}</h1>
+                <p class="text-xs text-zinc-400 mt-1">إصدار ${model.year} • فئة ${model.series}</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <div class="bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-3">
+                <div class="text-[10px] text-zinc-400">أقل سعر</div>
+                <div class="text-sm font-black mt-1">${minP ? `${minP.toLocaleString()} ج.م` : '—'}</div>
+              </div>
+              <div class="bg-white text-black rounded-2xl px-4 py-3">
+                <div class="text-[10px] text-zinc-500">المتوسط</div>
+                <div class="text-sm font-black mt-1">${avgP ? `${avgP.toLocaleString()} ج.م` : '—'}</div>
+              </div>
+              <div class="bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-3">
+                <div class="text-[10px] text-zinc-400">أعلى سعر</div>
+                <div class="text-sm font-black mt-1">${maxP ? `${maxP.toLocaleString()} ج.م` : '—'}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3 bg-zinc-50 border border-zinc-200 rounded-2xl p-4">
+            <select onchange="state.conditionFilter = this.value; render();" class="px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-bold">
+              <option value="all" ${state.conditionFilter === 'all' ? 'selected' : ''}>كل الحالات</option>
+              <option value="جديد" ${state.conditionFilter === 'جديد' ? 'selected' : ''}>جديد</option>
+              <option value="مستعمل" ${state.conditionFilter === 'مستعمل' ? 'selected' : ''}>مستعمل</option>
+            </select>
+            <select onchange="state.storageFilter = this.value; render();" class="px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-bold">
+              <option value="all" ${state.storageFilter === 'all' ? 'selected' : ''}>كل المساحات</option>
+              <option value="128GB" ${state.storageFilter === '128GB' ? 'selected' : ''}>128GB</option>
+              <option value="256GB" ${state.storageFilter === '256GB' ? 'selected' : ''}>256GB</option>
+              <option value="512GB" ${state.storageFilter === '512GB' ? 'selected' : ''}>512GB</option>
+            </select>
+            <select onchange="state.sortBy = this.value; render();" class="px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-bold">
+              <option value="price-asc" ${state.sortBy === 'price-asc' ? 'selected' : ''}>الأقل سعراً أولاً</option>
+              <option value="price-desc" ${state.sortBy === 'price-desc' ? 'selected' : ''}>الأعلى سعراً أولاً</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${items.map((item) => {
+              const taxClass = item.taxStatus === 'خالص ضريبة' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white';
+              return `
+                <div class="bg-zinc-950 text-white rounded-3xl p-5 flex flex-col justify-between gap-4">
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <div class="flex flex-wrap gap-1.5">
+                        <span class="text-[11px] px-2.5 py-1 rounded-full bg-zinc-800 font-bold">${item.condition} • ${item.storage}</span>
+                        <span class="text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-amber-300 font-black">كود: ${item.code}</span>
+                        <span class="text-[11px] px-2.5 py-1 rounded-full font-black ${taxClass}">${item.taxStatus}</span>
+                      </div>
+                      <h3 class="text-lg font-black mt-2">${item.modelName}</h3>
+                      <p class="text-xs text-zinc-400 mt-0.5">اللون: ${item.color} • بطارية ${item.batteryHealth}%</p>
+                    </div>
+                    <div class="text-left">
+                      <div class="text-[10px] text-zinc-400">السعر</div>
+                      <div class="text-xl font-black text-amber-300">${Number(item.price).toLocaleString()} ج.م</div>
+                    </div>
+                  </div>
+                  <div class="flex gap-2">
+                    <a href="tel:${item.phone}" class="flex-1 text-center py-2.5 rounded-xl bg-white text-black text-xs font-black">اتصال</a>
+                    <a href="${buildWhatsAppUrl(item)}" target="_blank" rel="noreferrer" class="flex-1 text-center py-2.5 rounded-xl bg-zinc-800 text-white text-xs font-black hover:bg-zinc-700">واتساب (بالكود)</a>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminView() {
+      if (!state.isAdminLoggedIn) {
+        return `
+          <div class="max-w-md mx-auto mt-8 bg-zinc-950 text-white border border-zinc-800 rounded-3xl p-8 space-y-5">
+            <h2 class="text-2xl font-black text-center">لوحة تحكم الأدمن</h2>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+              <input id="adminUser" type="text" required placeholder="اسم المستخدم" class="w-full px-4 py-3 rounded-xl bg-black border border-zinc-700 text-sm" />
+              <input id="adminPass" type="password" required placeholder="كلمة المرور" class="w-full px-4 py-3 rounded-xl bg-black border border-zinc-700 text-sm" />
+              <button type="submit" class="w-full py-3 rounded-2xl bg-white text-black font-black text-sm">تسجيل الدخول</button>
+            </form>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 bg-zinc-50 border border-zinc-200 rounded-3xl p-5">
+            <div>
+              <h2 class="text-xl font-black">إدارة أجهزة PLUS STORE (${state.listings.length})</h2>
+              <p class="text-xs text-zinc-500">يتم حفظ التعديلات تلقائياً في المتصفح</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="resetDemoData()" class="px-4 py-2 rounded-xl bg-zinc-200 text-xs font-bold">استعادة الافتراضي</button>
+              <button type="button" onclick="state.isAdminLoggedIn = false; goHome();" class="px-4 py-2 rounded-xl bg-black text-white text-xs font-bold">خروج</button>
+            </div>
+          </div>
+
+          <form onsubmit="handleAddDevice(event)" class="bg-zinc-950 text-white rounded-3xl p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select id="newModelId" class="px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm">
+              ${IPHONE_MODELS.map((m) => `<option value="${m.id}">${m.name}</option>`).join('')}
+            </select>
+            <input id="newCode" type="text" placeholder="كود تلقائي مثل PS-500" class="px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm uppercase" />
+            <input id="newColor" type="text" required placeholder="اللون" class="px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm" />
+            <input id="newPrice" type="number" required min="1" placeholder="السعر (ج.م)" class="px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm" />
+            <select id="newCondition" class="px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm">
+              <option value="جديد">جديد</option>
+              <option value="مستعمل">مستعمل</option>
+            </select>
+            <select id="newStorage" class="px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm">
+              <option value="128GB">128GB</option>
+              <option value="256GB">256GB</option>
+              <option value="512GB">512GB</option>
+            </select>
+            <select id="newTax" class="px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm">
+              <option value="خالص ضريبة">خالص ضريبة</option>
+              <option value="عليه ضريبة">عليه ضريبة</option>
+            </select>
+            <button type="submit" class="py-2.5 rounded-xl bg-white text-black font-black text-sm">إضافة جهاز</button>
+          </form>
+
+          <div class="space-y-2">
+            ${state.listings.slice(0, 30).map((item) => `
+              <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-amber-300 font-black">${item.code}</span>
+                  <span class="font-black text-sm mr-2">${item.modelName} • ${item.storage} • ${item.condition}</span>
+                  <span class="text-xs text-zinc-600 mr-2">${Number(item.price).toLocaleString()} ج.م</span>
+                </div>
+                <button type="button" onclick="deleteDevice('${item.id}')" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold">حذف</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('adminUser').value.trim();
+      const p = document.getElementById('adminPass').value;
+      if (u === ADMIN_CREDENTIALS.username && p === ADMIN_CREDENTIALS.password) {
+        state.isAdminLoggedIn = true;
+        showToast('تم تسجيل الدخول');
+        render();
+      } else {
+        showToast('بيانات الدخول غير صحيحة');
+      }
+    }
+
+    function handleAddDevice(e) {
+      e.preventDefault();
+      const modelId = document.getElementById('newModelId').value;
+      const model = IPHONE_MODELS.find((m) => m.id === modelId);
+      const codeInput = document.getElementById('newCode').value.trim().toUpperCase();
+      const color = document.getElementById('newColor').value.trim();
+      const price = Number(document.getElementById('newPrice').value);
+      const condition = document.getElementById('newCondition').value;
+      const storage = document.getElementById('newStorage').value;
+      const taxStatus = document.getElementById('newTax').value;
+
+      state.listings.unshift({
+        id: `custom-${Date.now()}`,
+        code: codeInput || `PS-${Math.floor(1000 + Math.random() * 9000)}`,
+        modelId,
+        modelName: model ? model.name : 'iPhone',
+        condition,
+        storage,
+        color,
+        batteryHealth: condition === 'جديد' ? 100 : 92,
+        hasBox: true,
+        taxStatus,
+        price,
+        phone: WHATSAPP_NUMBER,
+      });
+      saveListings();
+      showToast('تمت إضافة الجهاز بنجاح');
+      render();
+    }
+
+    function deleteDevice(id) {
+      state.listings = state.listings.filter((i) => i.id !== id);
+      saveListings();
+      showToast('تم حذف الجهاز');
+      render();
+    }
+
+    function resetDemoData() {
+      state.listings = buildSeedListings();
+      saveListings();
+      showToast('تمت استعادة البيانات الافتراضية');
+      render();
+    }
+
+    function render() {
+      const root = document.getElementById('appRoot');
+      if (state.view === 'model') root.innerHTML = renderModelView();
+      else if (state.view === 'admin') root.innerHTML = renderAdminView();
+      else root.innerHTML = renderCatalog();
+    }
+
+    document.getElementById('yearSpan').textContent = new Date().getFullYear();
+    render();
+  </script>
+</body>
+</html>
