@@ -285,6 +285,19 @@
     .img-ph { background-color: #f4f4f5; }
     img { background-color: transparent; }
   </style>
+<style>
+  @keyframes psWarrantyGlow {
+    0%, 100% { box-shadow: 0 0 0 1px rgba(245,197,66,.8), 0 0 10px rgba(245,197,66,.55), 0 0 22px rgba(212,175,55,.35); }
+    50%      { box-shadow: 0 0 0 1px rgba(255,236,170,1), 0 0 18px rgba(247,206,85,.95), 0 0 36px rgba(212,175,55,.65); }
+  }
+  .ps-warranty {
+    background: linear-gradient(135deg, #FFF4CC 0%, #F7CE55 45%, #D4AF37 100%);
+    color: #1B1206;
+    text-shadow: 0 1px 0 rgba(255,255,255,.45);
+    animation: psWarrantyGlow 2.6s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) { .ps-warranty { animation: none; } }
+</style>
 </head>
 <body class="min-h-screen text-zinc-950">
   <div id="ps-bg" aria-hidden="true"></div>
@@ -1044,6 +1057,7 @@
           color: String(item.color || '—'),
           batteryHealth: isFinite(battery) && battery > 0 ? battery : condition === 'جديد' ? 100 : 92,
           hasBox: Boolean(item.hasBox),
+        notes: String(item.notes || ''),
           taxStatus: String(item.taxStatus || 'عليه ضريبة'),
           price: price,
           oldPrice: Number(item.oldPrice) > price ? Number(item.oldPrice) : 0,
@@ -1229,6 +1243,9 @@
         `أهلاً PLUS STORE 👋\nعاوز أستفسر عن الجهاز ده:\n` +
         `• الكود: ${item.code}\n• الموديل: ${item.modelName}\n• الحالة: ${item.condition}\n` +
         `• المساحة: ${item.storage}\n• اللون: ${item.color}\n• الضريبة: ${item.taxStatus}\n` +
+        `• الكرتونة: ${item.hasBox === false ? 'بدون كرتونة' : 'بكرتونة'}\n` +
+        `• ضمان سنة\n` +
+        (item.notes ? `• ملاحظات: ${item.notes}\n` : '') +
         `• السعر: ${Number(item.price).toLocaleString()} ج.م`;
       return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
     }
@@ -1786,7 +1803,7 @@
                 <div class="flex-1 text-center md:text-right space-y-3">
                   <span class="inline-block bg-zinc-950 text-amber-300 px-4 py-1.5 rounded-full text-xs font-black">✦ صفقة اليوم • GOLD PREMIUM ✦</span>
                   <h1 class="text-3xl sm:text-5xl font-black">${esc(deal.modelName)}</h1>
-                  <p class="text-sm sm:text-base font-bold text-zinc-900">${esc(deal.condition)} • ${esc(deal.storage)} • ${esc(deal.color)} — بطارية ${esc(deal.batteryHealth)}%</p>
+                  <p class="text-sm sm:text-base font-bold text-zinc-900">${esc(deal.condition)} • ${esc(deal.storage)} • ${esc(deal.color)} — بطارية ${esc(deal.batteryHealth)}% • ضمان سنة • ${deal.hasBox === false ? 'بدون كرتونة' : 'بكرتونة'}</p>
                   <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-2">
                     <span class="bg-zinc-950 text-amber-300 px-5 py-2.5 rounded-2xl text-xl font-black">${Number(deal.price).toLocaleString()} ج.م</span>
                     <span class="bg-zinc-950/90 text-white px-3.5 py-2 rounded-2xl text-xs font-black">كود: ${esc(deal.code)}</span>
@@ -1950,9 +1967,12 @@
                         <span class="text-[11px] px-2.5 py-1 rounded-full bg-zinc-800 font-bold">${esc(item.condition)} • ${esc(item.storage)}</span>
                         <span class="text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-amber-300 font-black">كود: ${esc(item.code)}</span>
                         <span class="text-[11px] px-2.5 py-1 rounded-full font-black ${taxClass}">${esc(item.taxStatus)}</span>
+                        <span class="text-[11px] px-2.5 py-1 rounded-full font-black ps-warranty">✦ ضمان سنة</span>
+                        <span class="text-[11px] px-2.5 py-1 rounded-full font-black ${item.hasBox === false ? 'bg-zinc-800 text-zinc-300 border border-zinc-600' : 'bg-amber-400 text-zinc-950'}">${item.hasBox === false ? 'بدون كرتونة' : 'بكرتونة'}</span>
                       </div>
                       <h3 class="text-lg font-black mt-2">${esc(item.modelName)}</h3>
                       <p class="text-xs text-zinc-400 mt-0.5">اللون: ${esc(item.color)} • بطارية ${esc(item.batteryHealth)}%</p>
+                      ${item.notes ? `<p class="text-[11px] text-amber-200 mt-1 leading-relaxed">ملاحظات: ${esc(item.notes)}</p>` : ''}
                     </div>
                     <div class="text-left">
                       <div class="text-[10px] text-zinc-400">السعر</div>
@@ -2122,6 +2142,12 @@
                 <option value="1" ${!ed || ed.available !== false ? 'selected' : ''}>متاح حالياً</option>
                 <option value="0" ${ed && ed.available === false ? 'selected' : ''}>غير متاح</option>
               </select>
+              <select id="newHasBox" class="px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm">
+                <option value="1" ${!ed || ed.hasBox !== false ? 'selected' : ''}>بكرتونة (BOX)</option>
+                <option value="0" ${ed && ed.hasBox === false ? 'selected' : ''}>بدون كرتونة (NO BOX)</option>
+              </select>
+              <div class="px-3 py-2.5 rounded-xl border border-amber-400 text-[11px] font-black flex items-center justify-center text-center ps-warranty">✦ ضمان سنة على كل الأجهزة</div>
+              <input id="newNotes" type="text" value="${ed ? esc(ed.notes || '') : ''}" placeholder="ملاحظات على الجهاز (اختياري)" class="px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm sm:col-span-2 lg:col-span-2" />
             </div>
             <button id="saveDeviceBtn" type="submit" class="w-full py-2.5 rounded-xl bg-white text-black font-black text-sm">
               ${ed ? 'حفظ التعديلات' : 'إضافة جهاز'}
@@ -2389,6 +2415,10 @@
       const oldPriceNum = oldPriceEl ? Number(oldPriceEl.value) : 0;
       const availEl = document.getElementById('newAvailable');
       const available = availEl ? availEl.value !== '0' : true;
+      const boxEl = document.getElementById('newHasBox');
+      const hasBox = boxEl ? boxEl.value !== '0' : (editingItem ? editingItem.hasBox !== false : true);
+      const notesEl = document.getElementById('newNotes');
+      const notes = notesEl ? notesEl.value.trim() : '';
 
       const editingItem = state.editing ? state.listings.find(function (i) { return i.id === state.editing; }) : null;
       const code = codeInput || (editingItem ? editingItem.code : 'PS-' + Math.floor(1000 + Math.random() * 9000));
@@ -2406,7 +2436,8 @@
         storage: storage,
         color: color,
         batteryHealth: battery,
-        hasBox: editingItem ? editingItem.hasBox : true,
+        hasBox: hasBox,
+        notes: notes,
         taxStatus: taxStatus,
         price: price,
         oldPrice: oldPriceNum > price ? oldPriceNum : 0,
