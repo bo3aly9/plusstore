@@ -44,7 +44,7 @@
     "alternateName": "بلص ستور",
     "description": "متجر آيفون جديد ومستعمل بضمان، بأسعار محدثة وأكواد لكل جهاز.",
     "image": "https://cdsassets.apple.com/live/7WUAS350/images/iphone/iphone-18-pro-max-colors.png",
-    "telephone": "+201558101030",
+    "telephone": "+201094144674",
     "currenciesAccepted": "EGP",
     "areaServed": { "@type": "Country", "name": "EG" },
     "address": { "@type": "PostalAddress", "addressCountry": "EG" },
@@ -119,6 +119,8 @@
       transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
     }
     .ps-io.ps-in { opacity: 1; transform: translateY(0); }
+    /* كروت مساعد الميزانية جوه النافذة تظهر على طول — مش بتستنى سكرول */
+    #budgetModal .ps-io { opacity: 1 !important; transform: none !important; }
     /* لو المتصفح مش داعم IntersectionObserver */
     html.ps-noio .ps-io { opacity: 1 !important; transform: none !important; }
 
@@ -475,11 +477,12 @@
       { id: '6', name: 'iPhone 6', series: '6-8', year: 2014, basePrice: 2600 },
     ];
 
-    const WHATSAPP_NUMBER = '201558101030';
+    const WHATSAPP_NUMBER = '201094144674';
     // أي رقم قديم متخزن في Firestore بيتحول تلقائياً للرقم الرسمي
+    const LEGACY_STORE_PHONES = ['201558101030', '01558101030'];
     const waPhone = (p) => {
       const d = String(p || '').replace(/[^\d]/g, '');
-      if (!d || d.endsWith('1009316827')) return WHATSAPP_NUMBER;
+      if (!d || d.endsWith('1009316827') || LEGACY_STORE_PHONES.indexOf(d) !== -1) return WHATSAPP_NUMBER;
       return d;
     };
     const PLUS_STORE_SOCIAL_URL = 'https://linktr.ee/Plus_Store_';
@@ -489,7 +492,7 @@
       { platform: 'facebook',  label: 'فيسبوك',  handle: 'plusstoreminya', url: 'https://www.facebook.com/plusstoreminya' },
       { platform: 'instagram', label: 'إنستجرام', handle: 'plus_store_22',   url: 'https://instagram.com/plus_store_22' },
       { platform: 'tiktok',    label: 'تيك توك',  handle: '@plus12121',      url: 'https://www.tiktok.com/@plus12121' },
-      { platform: 'whatsapp',  label: 'واتساب',   handle: '01558101030',     url: 'https://api.whatsapp.com/send?phone=201558101030' }
+      { platform: 'whatsapp',  label: 'واتساب',   handle: '01094144674',     url: 'https://api.whatsapp.com/send?phone=201094144674' }
     ];
 
     const BRAND_ICONS = {
@@ -1165,6 +1168,18 @@
           state.firestoreError = '';
           state.lastSyncAt = new Date();
           render();
+          // لو حد سأل المساعد قبل ما الأجهزة توصل، نكمل الترشيح دلوقتي
+          if (window.__budgetPending) {
+            const bm = document.getElementById('budgetModal');
+            if (bm && !bm.classList.contains('hidden')) {
+              const inp = document.getElementById('budgetInput');
+              if (inp) inp.value = window.__budgetPending;
+              window.__budgetPending = null;
+              handleBudgetSearch();
+            } else {
+              window.__budgetPending = null;
+            }
+          }
         },
         function (err) {
           state.loading = false;
@@ -1346,7 +1361,7 @@
         ? `<button type="button" onclick="closeBudgetModal(); openModel('${esc(item.modelId)}');" class="flex-1 py-2 rounded-xl bg-white text-zinc-950 text-xs font-black">عرض التفاصيل ←</button>`
         : '';
       return `
-          <div class="bg-zinc-950 text-white rounded-2xl p-4 space-y-2 border border-zinc-800${revealClass()}"${revealStyle(0)}>
+          <div class="bg-zinc-950 text-white rounded-2xl p-4 space-y-2 border border-zinc-800">
             <div class="flex items-center justify-between gap-2">
               <span class="font-black text-sm">${esc(item.modelName)}</span>
               <span class="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-amber-300 font-black">${esc(item.code)}</span>
@@ -1363,13 +1378,32 @@
     }
 
     function handleBudgetSearch(e) {
-      e.preventDefault();
+      if (e && e.preventDefault) e.preventDefault();
       const budget = Number(document.getElementById('budgetInput').value);
       if (!budget || budget <= 0) return;
 
       const box = document.getElementById('budgetResults');
       const low = Math.round(budget * 0.85);
       const high = Math.round(budget * 1.15);
+
+      const head = `<div class="text-[11px] font-bold text-zinc-600 bg-zinc-100 border border-zinc-200 rounded-xl px-3 py-2 text-center">
+          النطاق: ${low.toLocaleString()} – ${high.toLocaleString()} ج.م (±15% من ${budget.toLocaleString()} ج.م)
+        </div>`;
+      const card = function (item) { return budgetCard(item, budget); };
+      const grid = function (items) { return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">` + items.map(card).join('') + `</div>`; };
+      const banner = function (text) {
+        return `<div class="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 text-center">${text}</div>`;
+      };
+
+      // الأجهزة لسه بتتحمّل: نسجّل الميزانية ونكمل الترشيح لوحدنا أول ما الداتا توصل
+      if (!state.listings.length) {
+        window.__budgetPending = budget;
+        box.innerHTML = head + banner(state.loading
+          ? 'جاري تحميل الأجهزة… الترشيح هيكمل لوحده كمان لحظة'
+          : 'مفيش أجهزة متاحة دلوقتي — كلمنا على واتساب ونشوفلك جهاز على مزاجك');
+        return;
+      }
+      window.__budgetPending = null;
 
       const inRange = state.listings
         .filter(function (i) { return i.price >= low && i.price <= high; })
@@ -1383,15 +1417,6 @@
       const below = state.listings
         .filter(function (i) { return i.price < low; })
         .sort(function (a, b) { return b.price - a.price; });
-
-      const head = `<div class="text-[11px] font-bold text-zinc-600 bg-zinc-100 border border-zinc-200 rounded-xl px-3 py-2 text-center">
-          النطاق: ${low.toLocaleString()} – ${high.toLocaleString()} ج.م (±15% من ${budget.toLocaleString()} ج.م)
-        </div>`;
-      const card = function (item) { return budgetCard(item, budget); };
-      const grid = function (items) { return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">` + items.map(card).join('') + `</div>`; };
-      const banner = function (text) {
-        return `<div class="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs font-black text-amber-900 text-center">${text}</div>`;
-      };
 
       if (!inRange.length) {
         const alt = above.slice(0, 3);
@@ -1415,15 +1440,20 @@
       }
 
       let html = head + grid(inRange);
-      const missing = 3 - inRange.length;
-      if (missing > 0) {
-        const alt = above.slice(0, 1);
-        if (alt.length) {
-          html +=
-            `<div class="pt-2 text-[11px] font-black text-zinc-500 text-center">بديل أعلى شوية لو حابب تزوّد</div>` + grid(alt);
-        }
+      let missing = 3 - inRange.length;
+      const alt = above.slice(0, 1);
+      if (missing > 0 && alt.length) {
+        html +=
+          `<div class="pt-2 text-[11px] font-black text-zinc-500 text-center">بديل أعلى شوية لو حابب تزوّد</div>` + grid(alt);
+        missing--;
+      }
+      const cheap = below.slice(0, 1);
+      if (missing > 0 && cheap.length) {
+        html +=
+          `<div class="pt-2 text-[11px] font-black text-zinc-500 text-center">أو وفّر شوية واختار الأقرب تحت ميزانيتك</div>` + grid(cheap);
       }
       box.innerHTML = html;
+      bindReveals();
     }
 
     function normalizeText(value) {
